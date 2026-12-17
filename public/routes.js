@@ -32,6 +32,6 @@
       path === '/admin/ai-matching' ? window.showMatching : window.showDashboard;
     if (action) action();
   }
-  window.addEventListener('load', () => { setTimeout(wire, 1200); setTimeout(restore, 1400); });
+  window.addEventListener('load', () => { setTimeout(wire, 1200); setTimeout(restore, 1400); setTimeout(() => { wire(); restore(); }, 4500); });
   window.addEventListener('popstate', restore);
 })();
