@@ -10,6 +10,7 @@
   window.maintenanceResolve = async id => { const response = await fetch(`/api/complaints/${id}/complete`, { method: 'POST', headers: { Authorization: sessionStorage.token } }); const result = await response.json(); if (result.error) return alert(result.error); renderDepartment(); };
   window.maintenanceEvidence = async id => { const file = document.querySelector(`#evidence-${id}`)?.files?.[0]; if (!file) return alert('Choose a completion photo first'); const photo = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file); }); const response = await fetch(`/api/complaints/${id}/proof`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: sessionStorage.token }, body: JSON.stringify({ photo }) }); const result = await response.json(); if (result.error) return alert(result.error); alert('Repair evidence sent to TrustFix'); renderDepartmentWork((document.querySelector('.staff-hero h1') || {}).textContent || ''); };
   window.renderMaintenanceDashboard = render;
+  window.renderMaintenanceDepartment = renderDepartment;
   if (user().role === 'maintenance') {
     setNav();
     window.addEventListener('load', () => {
