@@ -1,4 +1,5 @@
 (() => {
+  if (sessionStorage.token) document.body.style.visibility = 'hidden';
   const routes = {
     overview: '/dashboard', report: '/report', 'community problems': '/community', 'my complaints': '/my-complaints',
     'command centre': '/admin/command-centre', complaints: '/admin/complaints', 'track complaint': '/admin/track',
@@ -32,6 +33,6 @@
       path === '/admin/ai-matching' ? window.showMatching : window.showDashboard;
     if (action) action();
   }
-  window.addEventListener('load', () => { setTimeout(wire, 1200); setTimeout(restore, 1400); setTimeout(() => { wire(); restore(); }, 4500); });
+  window.addEventListener('load', () => { setTimeout(wire, 1200); setTimeout(restore, 1400); setTimeout(() => { wire(); restore(); document.body.style.visibility = 'visible'; }, 4500); });
   window.addEventListener('popstate', restore);
 })();
