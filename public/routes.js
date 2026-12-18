@@ -51,5 +51,17 @@
     if (action) action();
   }
   window.addEventListener('load', () => { ensureStudentNav(); wire(); restore(); });
+  // Re-assert only the dedicated renderers after legacy inline setup has run.
+  window.setTimeout(() => {
+    if (window.renderStudentDashboard) window.showDashboard = window.renderStudentDashboard;
+    if (window.renderCommunity) window.showCommunity = window.renderCommunity;
+    wire();
+  }, 900);
+  window.setTimeout(() => {
+    const user = JSON.parse(sessionStorage.user || '{}');
+    if (user.role !== 'student') return;
+    if (location.pathname === '/dashboard' || location.pathname === '/') window.renderStudentDashboard?.();
+    if (location.pathname === '/community') window.renderCommunity?.();
+  }, 3600);
   window.addEventListener('popstate', restore);
 })();
