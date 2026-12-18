@@ -33,7 +33,7 @@
       button.addEventListener('click', event => {
         event.preventDefault();
         const action = label === 'report' ? window.showReportInsideApp || window.showReport :
-          label === 'community problems' ? window.showCommunity : label === 'my complaints' ? (window.renderStudentTracking || window.showMine) :
+          label === 'community problems' ? (window.renderCommunity || window.showCommunity) : label === 'my complaints' ? (window.renderStudentTracking || window.showMine) :
           label === 'track complaint' ? window.showAdminTrack : label === 'recurring issues' ? () => window.showRecurringIssues('all') :
           label === 'trustfix' ? () => window.adminFeatureScreen?.('trust') : label === 'ai matching' ? window.showMatching :
           label === 'complaints' ? (window.complaints || window.showCommunity) : label === 'command centre' ? (window.renderAdminDashboard || window.showDashboard) : label === 'overview' ? (window.renderStudentDashboard || window.showDashboard) : label === 'dashboard' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard || window.showDashboard) : label === 'department' ? window.renderMaintenanceDepartment : null;
@@ -44,7 +44,7 @@
   function restore() {
     const path = location.pathname;
     if (!sessionStorage.token) return;
-    const action = path === '/report' ? (window.showReportInsideApp || window.showReport) : path === '/community' ? window.showCommunity :
+    const action = path === '/report' ? (window.showReportInsideApp || window.showReport) : path === '/community' ? (window.renderCommunity || window.showCommunity) :
       path === '/my-complaints' ? (window.renderStudentTracking || window.showMine) : path === '/admin/complaints' ? (window.complaints || window.showCommunity) : path === '/admin/track' ? window.showAdminTrack :
       path === '/admin/recurring-issues' ? () => window.showRecurringIssues?.('all') : path === '/admin/trustfix' ? () => window.adminFeatureScreen?.('trust') :
       path === '/admin/ai-matching' ? window.showMatching : path === '/maintenance/department' ? window.renderMaintenanceDepartment : path === '/maintenance' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard) : path === '/admin/command-centre' ? (window.renderAdminDashboard || window.showDashboard) : (window.renderStudentDashboard || window.showDashboard);
