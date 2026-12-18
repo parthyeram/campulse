@@ -3,7 +3,7 @@
   // rebuilding a screen after the route has been selected.
   const routes = {
     overview: '/dashboard', report: '/report', 'community problems': '/community', 'my complaints': '/my-complaints', 'track complaint': '/track-complaint',
-    'command centre': '/admin/command-centre', complaints: '/admin/complaints', 'track complaint': '/admin/track',
+    'command centre': '/admin/command-centre', complaints: '/admin/complaints',
     'recurring issues': '/admin/recurring-issues', trustfix: '/admin/trustfix', 'ai matching': '/admin/ai-matching',
     dashboard: '/maintenance', department: '/maintenance/department'
   };
@@ -27,14 +27,14 @@
   function wire() {
     document.querySelectorAll('nav button, nav a').forEach(button => {
       const label = button.textContent.trim().toLowerCase();
-      const path = routes[label];
+      const path = label === 'track complaint' ? (JSON.parse(sessionStorage.user || '{}').role === 'admin' ? '/admin/track' : '/track-complaint') : routes[label];
       if (!path || button.dataset.routeWired) return;
       button.dataset.routeWired = '1';
       button.addEventListener('click', event => {
         event.preventDefault();
         const action = label === 'report' ? window.showReportInsideApp || window.showReport :
-          label === 'community problems' ? (window.renderCommunity || window.showCommunity) : (label === 'my complaints' || label === 'track complaint') ? (window.renderStudentTracking || window.showMine) :
-          label === 'track complaint' ? window.showAdminTrack : label === 'recurring issues' ? () => window.showRecurringIssues('all') :
+          label === 'community problems' ? (window.renderCommunity || window.showCommunity) : label === 'my complaints' ? (window.renderStudentTracking || window.showMine) :
+          label === 'track complaint' ? (JSON.parse(sessionStorage.user || '{}').role === 'admin' ? window.showAdminTrack : (window.renderStudentTracking || window.showMine)) : label === 'recurring issues' ? () => window.showRecurringIssues('all') :
           label === 'trustfix' ? () => window.adminFeatureScreen?.('trust') : label === 'ai matching' ? window.showMatching :
           label === 'complaints' ? (window.complaints || window.showCommunity) : label === 'command centre' ? (window.renderAdminDashboard || window.showDashboard) : label === 'overview' ? (window.renderStudentDashboard || window.showDashboard) : label === 'dashboard' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard || window.showDashboard) : label === 'department' ? window.renderMaintenanceDepartment : null;
         go(path, action);
