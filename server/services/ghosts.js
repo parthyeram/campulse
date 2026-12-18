@@ -1,4 +1,4 @@
-export function findGhostClusters(complaints, days = 14) {
+export function findGhostClusters(complaints, days = 7) {
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
   const groups = {};
 
@@ -9,7 +9,7 @@ export function findGhostClusters(complaints, days = 14) {
   }
 
   return Object.entries(groups)
-    .filter(([, reports]) => reports.length >= 3)
+    .filter(([, reports]) => reports.length >= 2 || new Set(reports.flatMap(report => report.supporters || [])).size >= 2)
     .map(([where, reports]) => ({
       where,
       count: reports.length,

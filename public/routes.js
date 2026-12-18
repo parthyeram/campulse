@@ -20,8 +20,9 @@
   function ensureStudentNav() {
     const user = JSON.parse(sessionStorage.user || '{}');
     const nav = document.querySelector('nav');
-    if (user.role !== 'student' || !nav || nav.querySelector('button')) return;
-    nav.innerHTML = '<b>CamPulse</b><button>Overview</button><button>Report</button><button>Community problems</button><button>Track complaint</button><button>Sign out</button>';
+    if (user.role !== 'student' || !nav) return;
+    if (nav.querySelector('button') && ![...nav.querySelectorAll('button')].some(button => button.textContent.trim() === 'Track complaint')) return;
+    nav.innerHTML = '<b>CamPulse</b><button>Overview</button><button>Report</button><button>Community problems</button><button>My complaints</button><button>Sign out</button>';
     nav.lastElementChild.onclick = () => { sessionStorage.clear(); location.href = '/'; };
   }
   function wire() {
@@ -51,17 +52,5 @@
     if (action) action();
   }
   window.addEventListener('load', () => { ensureStudentNav(); wire(); restore(); });
-  // Re-assert only the dedicated renderers after legacy inline setup has run.
-  window.setTimeout(() => {
-    if (window.renderStudentDashboard) window.showDashboard = window.renderStudentDashboard;
-    if (window.renderCommunity) window.showCommunity = window.renderCommunity;
-    wire();
-  }, 900);
-  window.setTimeout(() => {
-    const user = JSON.parse(sessionStorage.user || '{}');
-    if (user.role !== 'student') return;
-    if (location.pathname === '/dashboard' || location.pathname === '/') window.renderStudentDashboard?.();
-    if (location.pathname === '/community') window.renderCommunity?.();
-  }, 3600);
   window.addEventListener('popstate', restore);
 })();
