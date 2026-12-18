@@ -34,7 +34,7 @@
   <main id="authMain">
     <div class="layout auth-layout">
       <section class="card context auth-context">
-        <div class="brand-mark"><span>âœ“</span><div><b>CamPulse</b><small>CAMPUS COMPLAINT MANAGEMENT</small></div></div><div class="eyebrow">A better campus, together</div>
+        <div class="brand-mark"><img class="login-logo campus-logo" src="/campus_logo_first.svg" alt="Campus logo"><img class="login-wordmark" src="/campulse_wordmark.svg" alt="CamPulse wordmark"></div><div class="eyebrow">A better campus, together</div>
         <h1>Speak up. <span class="accent-heading">We're listening.</span></h1>
         <p>Report a broken fan, leaking tap, unsafe area, damaged furniture, or any shared campus problem.</p>
         <p>CamPulse routes each report to the right department and keeps students updated until the repair is verified.</p>
@@ -146,6 +146,18 @@ analyseFullReport=async()=>{const text=document.querySelector('#fullText')?.valu
 </html>
 <script src="/maintenance-work-enhancement.js" defer></script>
 <script>
+window.signIn = async function () {
+  const selected = document.getElementById('role').value.toLowerCase();
+  const role = selected.includes('admin') ? 'admin' : selected.includes('maintenance') ? 'maintenance' : 'student';
+  const response = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ role, email:document.getElementById('email').value, password:document.getElementById('password').value }) });
+  const result = await response.json();
+  if (!result.token) return alert(result.error || 'Wrong email or password');
+  sessionStorage.token = result.token;
+  sessionStorage.user = JSON.stringify(result.user);
+  location.replace(role === 'admin' ? '/admin/command-centre' : role === 'maintenance' ? '/maintenance' : '/dashboard');
+};
+</script>
+<script>
 (()=>{const esc5=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),bucket5=x=>x.status==='Resolved'?'solved':x.status==='Assigned'?'assigned':'unsolved',ps5=x=>`PS-${String(String(x.id||'').match(/(\d+)$/)?.[1]||'1').padStart(3,'0')}`,location5=x=>[x.building||x.location||'Campus',x.floor&&`Floor ${x.floor}`,x.room&&x.room!=='General area'&&x.room].filter(Boolean).join(' · ');window.showCommunity=async()=>{const d=await fetch('/api/data',{headers:{Authorization:sessionStorage.token}}).then(r=>r.json()),items=d.list||[];const render=filter=>{const list=items.filter(x=>filter==='all'||bucket5(x)===filter).map(x=>`<article class="horizontal-complaint-card" data-community-status="${bucket5(x)}"><div><span class="ps-number">${ps5(x)}</span><h3>${esc5(x.title||x.aiTitle||x.category||'Campus problem')}</h3><p class="complaint-meta">${esc5(x.status||'Open')} · ${esc5(x.category||'Unclassified')} · ${esc5(x.subcategory||'Issue')}</p><div class="complaint-location"><b>Location</b><br>${esc5(location5(x))}</div></div><div class="community-stage-strip">${['Submitted','AI analyzed','Admin review','Matched','Assigned','In progress','Repair completed','TrustFix','Resolved'].map((s,i)=>`<span class="${i<(x.status==='Resolved'?8:x.status==='Assigned'?4:2)?'done':i===(x.status==='Resolved'?8:x.status==='Assigned'?4:2)?'current':''}">${i<(x.status==='Resolved'?8:x.status==='Assigned'?4:2)?'✓':'○'} ${s}</span>`).join('')}</div><div class="complaint-actions"><details><summary>Evidence</summary>${x.photo?`<img src="${esc5(x.photo)}" alt="Complaint evidence">`:'<p class="muted">No evidence uploaded.</p>'}</details><details><summary>TrustFix</summary><p>${x.proof?'Repair evidence is available.':'Available after repair evidence is submitted.'}</p></details><details><summary>Tracking</summary><p class="muted">Open My Complaints for the detailed timeline.</p></details></div></article>`).join('');document.querySelector('#communityPsList').innerHTML=list||'<p class="muted">No complaints match this filter.</p>'};document.querySelector('main').innerHTML=`<section class="card"><div class="eyebrow">Community problems</div><h1>Problems reported on campus</h1><label class="community-filter-label">Filter complaints<select id="communityFilter"><option value="all">All</option><option value="solved">Solved</option><option value="unsolved">Unsolved</option><option value="assigned">Assigned</option></select></label><div id="communityPsList" class="vertical-complaints"></div></section>`;document.querySelector('#communityFilter').onchange=e=>render(e.target.value);render('all')};setTimeout(()=>{const b=[...document.querySelectorAll('nav button')].find(x=>x.textContent.trim()==='Community problems');if(b)b.onclick=showCommunity},1900)})();
 </script>
 <script>
@@ -172,6 +184,10 @@ setTimeout(()=>{const old=window.showCommunity;const oldMine=window.showMine;con
 // This runs after legacy inline scripts so they cannot replace the current community view.
 window.addEventListener('load', () => {
   if (!sessionStorage.token) {
+    document.querySelector('.brand-mark span')?.replaceChildren(document.createTextNode('✓'));
+    const logo = document.querySelector('.brand-mark span'); if (logo) logo.textContent = '';
+    document.querySelector('.secure-pill')?.replaceChildren(document.createTextNode('● Secure portal'));
+    const footer = document.querySelector('.auth-footer span'); if (footer) footer.textContent = '© 2025 CamPulse';
     document.querySelectorAll('nav button').forEach(button => {
       if (button.textContent.trim() === 'AI matching') button.remove();
     });

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+  <title id="title">CamPulse logo</title>
+  <desc id="desc">CamPulse campus identity: a forest-green C with a graduation cap, a university building and trees, accented in lime green.</desc>
+  <defs>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16c7a1"/>
+      <stop offset="1" stop-color="#003F32"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D5F77B"/>
+      <stop offset="1" stop-color="#A9E64F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem: bold open C -->
+  <path d="M430 188
+           C382 133 316 111 250 127
+           C154 150 95 239 95 337
+           C95 438 163 512 258 526
+           C327 537 390 512 432 466
+           L378 411
+           C348 443 308 458 267 450
+           C207 438 171 390 171 329
+           C171 268 208 216 266 202
+           C309 192 350 207 378 237 Z"
+        fill="url(#green)"/>
+
+  <!-- Graduation cap -->
+  <path d="M113 115 L269 48 L427 106 L269 169 Z" fill="url(#green)"/>
+  <path d="M170 140 L170 177 C224 204 313 204 368 177 L368 140 L269 181 Z" fill="#00a98f"/>
+  <path d="M420 106 L420 177" fill="none" stroke="#B8EC58" stroke-width="9" stroke-linecap="round"/>
+  <path d="M420 177 C420 192 407 198 407 211 C407 222 433 222 433 211 C433 198 420 192 420 177Z" fill="url(#lime)"/>
+
+  <!-- Lime spark accents -->
+  <path d="M447 78 L464 51 M470 91 L497 73" fill="none" stroke="url(#lime)" stroke-width="11" stroke-linecap="round"/>
+
+  <!-- Campus scene nested inside C -->
+  <g transform="translate(0 3)">
+    <!-- trees -->
+    <g fill="#16815D">
+      <circle cx="177" cy="365" r="24"/><circle cx="160" cy="382" r="17"/>
+      <circle cx="374" cy="365" r="25"/><circle cx="392" cy="385" r="17"/>
+    </g>
+    <g stroke="#0A6048" stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M177 382 V425 M374 382 V425"/>
+    </g>
+    <!-- university wings -->
+    <path d="M184 356 L232 333 L232 425 L184 425 Z" fill="#0A6048"/>
+    <path d="M310 333 L360 356 L360 425 L310 425 Z" fill="#0A6048"/>
+    <!-- central academic building -->
+    <path d="M222 337 L272 300 L322 337 V425 H222 Z" fill="#0A6048"/>
+    <path d="M213 337 H331 L272 292 Z" fill="url(#lime)"/>
+    <path d="M260 365 Q272 349 284 365 V425 H260 Z" fill="#EAF7D5"/>
+    <g fill="#D8F39A">
+      <rect x="197" y="365" width="13" height="19" rx="2"/><rect x="197" y="394" width="13" height="19" rx="2"/>
+      <rect x="334" y="365" width="13" height="19" rx="2"/><rect x="334" y="394" width="13" height="19" rx="2"/>
+      <rect x="239" y="350" width="12" height="18" rx="2"/><rect x="293" y="350" width="12" height="18" rx="2"/>
+    </g>
+    <!-- clock and tower -->
+    <circle cx="272" cy="326" r="11" fill="#EAF7D5"/>
+    <path d="M272 319 V326 L278 330" fill="none" stroke="#075846" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- ground -->
+    <path d="M151 431 Q270 447 402 431" fill="none" stroke="#B8EC58" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Dynamic orbit/swoosh -->
+  <path d="M58 438 C123 505 280 540 421 463" fill="none" stroke="url(#lime)" stroke-width="17" stroke-linecap="round"/>
+
+  <!-- Wordmark -->
+  <text x="535" y="282" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="750" letter-spacing="-5" fill="#ffffff">Cam<tspan fill="#d8ff72">Pulse</tspan></text>
+  <path d="M540 320 H1005" stroke="#B7EA58" stroke-width="9" stroke-linecap="round"/>
+  <text x="542" y="385" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#d7eee6" letter-spacing="2">A BETTER CAMPUS, TOGETHER</text>
+</svg>
