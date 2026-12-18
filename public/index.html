@@ -188,6 +188,7 @@ window.addEventListener('load', () => {
     if (nav) {
       nav.id = 'adminNavCompact';
       nav.innerHTML = '<b>CamPulse</b><button onclick="renderAdminDashboard()">Command centre</button><button onclick="complaints()">Complaints</button><button onclick="showAdminTrack()">Track complaint</button><button onclick="showRecurringIssues(\'all\')">Recurring issues</button><button onclick="adminFeatureScreen(\'trust\')">TrustFix</button><button onclick="showMatching()">AI matching</button><button onclick="sessionStorage.clear();location.href=\'/\'">Sign out</button>';
+      document.documentElement.style.visibility = 'visible';
     }
   }
   if (!window.renderCommunity) return;
