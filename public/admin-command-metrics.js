@@ -15,12 +15,13 @@
   document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(!b||b.textContent.trim()!=='AI matching')return;setTimeout(()=>{document.querySelectorAll('.matching-row').forEach(row=>row.style.display='none');const panel=document.querySelector('.matching-selector');if(panel&&!panel.querySelector('.matching-complaint-detail')){const d=document.createElement('p');d.className='matching-complaint-detail muted';d.textContent='Review the accepted complaint details, then click Find exact matches.';panel.appendChild(d)}const exact=document.querySelector('.exact-match-button');if(exact&&!exact.dataset.ready){exact.dataset.ready='1';exact.addEventListener('click',()=>document.querySelectorAll('.matching-row').forEach(row=>row.style.display='grid'))}},220)},true);
   document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(!b||b.textContent.trim()!=='AI matching')return;setTimeout(()=>{const panel=document.querySelector('.matching-selector'),row=document.querySelector('.matching-row');if(panel&&!panel.querySelector('.matching-accepted-detail')&&row){const source=row.querySelector('.staff-match-card'),d=document.createElement('div');d.className='matching-accepted-detail';d.innerHTML=`<b>Accepted complaint details</b><strong>${source?.querySelector('b')?.textContent||'Complaint'}</strong><span>${source?.querySelector('span')?.textContent||'Structured problem statement available for review'}</span>`;panel.appendChild(d)}document.querySelectorAll('.matching-row').forEach(row=>{if(row.querySelector('.accepted-complaint-detail'))return;const source=row.querySelector('.staff-match-card'),d=document.createElement('div');d.className='accepted-complaint-detail';d.innerHTML=`<b>Accepted complaint</b><strong>${source?.querySelector('b')?.textContent||'Complaint'}</strong><span>${source?.querySelector('span')?.textContent||'Structured problem statement available for review'}</span>`;row.prepend(d)})},125)},true);
   document.addEventListener('click',e=>{const b=e.target.closest('nav button');if(!b||b.textContent.trim()!=='AI matching')return;setTimeout(async()=>{const row=document.querySelector('.matching-row'),detail=document.querySelector('.matching-accepted-detail'),id=row?.querySelector('select')?.id?.replace('match-','');if(!detail||!id)return;const data=await fetch('/api/data',{headers:{Authorization:sessionStorage.token||''}}).then(r=>r.json());const item=(data.list||[]).find(x=>String(x.id)===String(id));if(item){const location=item.location||[item.building,item.floor,item.room].filter(Boolean).join(' · ')||'Location recorded in complaint';detail.innerHTML+=`<span><b>Location:</b> ${esc(location)}</span>`}},240)},true);
+  window.__renderMatching = showMatching;
   window.showMatching = async function () {
     const d = await fetch('/api/data', { headers: { Authorization: sessionStorage.token || '' } }).then(r => r.json());
     if (!(d.list || []).some(item => item.status !== 'Rejected' && item.status !== 'Resolved')) {
-      return showMatching();
+      return window.__renderMatching ? window.__renderMatching() : undefined;
     }
-    return showMatching();
+    return window.__renderMatching ? window.__renderMatching() : undefined;
   };
   document.addEventListener('click', e => {
     const button = e.target.closest('nav button');
@@ -41,3 +42,17 @@
     }, 250);
   }, true);
 })();
+
+// Final stable matching renderer: accepted/open complaints must always be visible.
+window.showMatching = async function(){
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const [d,t]=await Promise.all([
+    fetch('/api/data',{headers:{Authorization:sessionStorage.token||''}}).then(r=>r.json()),
+    fetch('/api/admin/team',{headers:{Authorization:sessionStorage.token||''}}).then(r=>r.json())
+  ]);
+  const items=(d.list||[]).filter(x=>!['Rejected','Resolved','Verify'].includes(x.status));
+  const staff=(t.maintenance||[]).filter(x=>x.name!=='Demo Maintenance Officer');
+  document.querySelector('main').innerHTML=`<section class="card"><div class="eyebrow">Admin operations</div><h1>AI maintenance matching</h1><p class="muted">Select an accepted complaint, review its details, then find and assign a matching officer.</p>${items.map(x=>{const matches=staff.filter(s=>!s.department||s.department===x.department);return `<article class="matching-row"><div class="accepted-complaint-detail"><b>Accepted complaint</b><strong>${esc(x.title||x.category||'Complaint')}</strong><span>${esc(x.aiStatement||x.problemStatement||x.text||'Problem statement available for review.')}</span><span><b>Location:</b> ${esc(x.building||'Campus')} · Floor ${esc(x.floor||'')} · ${esc(x.room||'')}</span></div><button class="exact-match-button" data-find="${esc(x.id)}">Find exact matches</button><div class="matched-officers" id="matches-${esc(x.id)}" hidden><select id="match-${esc(x.id)}"><option value="">Select officer</option>${matches.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.speciality||s.department||'Maintenance officer')}</option>`).join('')}</select><button data-assign="${esc(x.id)}">Assign</button></div></article>`}).join('')||'<p class="muted">No accepted complaints are waiting for maintenance matching.</p>'}</section>`;
+  document.querySelectorAll('[data-find]').forEach(b=>b.onclick=()=>document.querySelector('#matches-'+b.dataset.find).hidden=false);
+  document.querySelectorAll('[data-assign]').forEach(b=>b.onclick=async()=>{const officer=document.querySelector('#match-'+b.dataset.assign).value;if(!officer)return alert('Select an officer');const r=await fetch('/api/complaints/'+b.dataset.assign+'/assign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:sessionStorage.token||''},body:JSON.stringify({officerId:officer})}).then(x=>x.json());if(r.error)return alert(r.error);window.showMatching()});
+};
