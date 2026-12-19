@@ -210,6 +210,16 @@ window.addEventListener('load', () => {
     const logo = document.querySelector('.brand-mark span'); if (logo) logo.textContent = '';
     document.querySelector('.secure-pill')?.replaceChildren(document.createTextNode('● Secure portal'));
     const footer = document.querySelector('.auth-footer span'); if (footer) footer.textContent = '© 2025 CamPulse';
+    const passwordField = document.querySelector('#password');
+    if (passwordField && !document.querySelector('#viewPasswordButton')) {
+      const viewButton = document.createElement('button');
+      viewButton.id = 'viewPasswordButton';
+      viewButton.type = 'button';
+      viewButton.className = 'view-password-button';
+      viewButton.textContent = 'View password';
+      viewButton.onclick = () => { passwordField.type = passwordField.type === 'password' ? 'text' : 'password'; viewButton.textContent = passwordField.type === 'password' ? 'View password' : 'Hide password'; };
+      passwordField.insertAdjacentElement('afterend', viewButton);
+    }
     document.querySelectorAll('nav button').forEach(button => {
       if (button.textContent.trim() === 'AI matching') button.remove();
     });
