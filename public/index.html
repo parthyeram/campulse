@@ -9,7 +9,7 @@
   <script src="/timeline-placement.js" defer></script>
   <script src="/admin-controller.js" defer></script>
   <script src="/admin-command-metrics.js" defer></script>
-  <script>try{if(JSON.parse(sessionStorage.user||'{}').role==='admin')document.documentElement.style.visibility='hidden'}catch(e){}</script>
+  <script>try{if(sessionStorage.token)document.documentElement.style.visibility='hidden'}catch(e){}</script>
   <script src="/admin-location-fix.js" defer></script>
   <script src="/admin-complaints-layout.js" defer></script>
   <script src="/admin-track-controller.js" defer></script>
@@ -103,6 +103,28 @@ async function showAdminTrack(){const user=JSON.parse(sessionStorage.user||'{}')
 </script><script src="/student-dashboard.js" defer></script><script src="/student-tracking.js" defer></script><script src="/community.js" defer></script><script src="/admin-dashboard.js" defer></script><script src="/maintenance-dashboard.js" defer></script><script src="/maintenance-staff-dashboard.js" defer></script>
 <script>
 const __reportForm=showReportInsideApp;showReportInsideApp=()=>{__reportForm();const structured=document.querySelector('#fullStructured');if(structured)structured.style.display='none';const preview=document.createElement('div');preview.id='fullEvidencePreview';preview.className='evidence-preview';document.querySelector('.evidence-grid')?.after(preview);['fullCamera','fullImage'].forEach(id=>document.querySelector('#'+id)?.addEventListener('change',event=>{const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{preview.innerHTML=`<img src="${reader.result}" alt="Selected complaint evidence"><small>${file.name}</small>`};reader.readAsDataURL(file)}));};const __analyseReport=analyseFullReport;analyseFullReport=async()=>{if(!document.querySelector('#fullText')?.value.trim()&&!document.querySelector('#fullCamera')?.files?.[0]&&!document.querySelector('#fullImage')?.files?.[0])return alert('Add a photo or written description');if(!document.querySelector('#fullDate')?.value||!document.querySelector('#fullLocation')?.value||!document.querySelector('#fullFloor')?.value||(document.querySelector('#fullLocation').value!=='Toilet'&&!document.querySelector('#fullRoom')?.value.trim()))return alert('Complete the issue date and campus location first');await __analyseReport();const structured=document.querySelector('#fullStructured');if(structured)structured.style.display='block'};
+</script>
+<script>
+(() => {
+  const stabilizeAdminHeader = () => {
+    const user = JSON.parse(sessionStorage.user || '{}');
+    const nav = document.querySelector('nav');
+    if (!nav) return;
+    if (user.role === 'maintenance') {
+      const labels = [...nav.querySelectorAll('button')].map(button => button.textContent.trim());
+      if (labels[0] === 'Overview' && labels.includes('Department') && labels.includes('Sign out')) return;
+      nav.innerHTML = '<b>CamPulse</b><button onclick="renderMaintenanceStaffDashboard()">Overview</button><button onclick="renderMaintenanceDepartment()">Department</button><button onclick="sessionStorage.clear();location.href=\'/\'">Sign out</button>';
+      return;
+    }
+    if (user.role !== 'admin') return;
+    const labels = [...nav.querySelectorAll('button')].map(button => button.textContent.trim());
+    if (labels[0] === 'Command centre' && labels.includes('AI matching') && labels.includes('TrustFix')) return;
+    nav.id = 'adminNavCompact';
+    nav.innerHTML = '<b>CamPulse</b><button onclick="renderAdminDashboard()">Command centre</button><button onclick="complaints()">Complaints</button><button onclick="showAdminTrack()">Track complaint</button><button onclick="showRecurringIssues(\'all\')">Recurring issues</button><button onclick="adminFeatureScreen(\'trust\')">TrustFix</button><button onclick="showMatching()">AI matching</button><button onclick="sessionStorage.clear();location.href=\'/\'">Sign out</button>';
+  };
+  window.addEventListener('load', stabilizeAdminHeader);
+  new MutationObserver(stabilizeAdminHeader).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 <script>
 analyseFullReport=async()=>{const text=document.querySelector('#fullText')?.value.trim()||'';const camera=document.querySelector('#fullCamera')?.files?.[0];const image=document.querySelector('#fullImage')?.files?.[0];const file=camera||image;if(!text&&!file)return alert('Add a description or photo first');const photo=file?await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file)}):'';const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json',Authorization:sessionStorage.token},body:JSON.stringify({text,photo})});const result=await response.json();if(!result.category)return alert(result.error||'AI analysis failed');document.querySelector('#fullCategory').value=result.category;document.querySelector('#fullSubcategory').innerHTML=`<option>${result.subcategory||'Other'}</option>`;document.querySelector('#fullSeverity').value=result.severity||'Medium';document.querySelector('#fullPriority').value=result.priority||result.severity||'Medium';const panel=document.querySelector('#fullStructured');panel.style.display='block';panel.innerHTML=`<h2>AI structured problem</h2><p><b>${result.category}</b> · ${result.subcategory||'Other'} · ${result.severity||'Medium'} severity · ${result.priority||'Medium'} priority</p><label>Complaint title<input id="fullTitle" placeholder="Complaint title for Admin"></label><label>Detailed problem statement<textarea id="fullStatement">${result.summary||text||'Problem identified from the uploaded image.'}</textarea></label><button class="primary" onclick="submitFullReport()">Submit complaint to Admin</button>`};
@@ -220,6 +242,7 @@ window.addEventListener('load', () => {
   });
 
   const user = JSON.parse(sessionStorage.user || '{}');
+  document.documentElement.style.visibility = 'visible';
   const dashboard = user.role === 'admin' ? window.renderAdminDashboard :
     user.role === 'maintenance' ? window.renderMaintenanceStaffDashboard :
     window.renderStudentDashboard;
@@ -238,6 +261,18 @@ window.addEventListener('load', () => {
     });
   }
 });
+</script>
+<script>
+(() => {
+  const repairEncoding = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => { node.nodeValue = node.nodeValue.replace(/\u00c2\u00b7/g, '·').replace(/\u00c2\u00a0/g, ' '); });
+  };
+  window.addEventListener('load', repairEncoding);
+  new MutationObserver(repairEncoding).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 <script>
 </script>
