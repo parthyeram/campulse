@@ -46,8 +46,8 @@ const demoUsers = [
   { email: 'ananya.facilities@campus.local', name: 'Ananya Pawar', role: 'maintenance', department: 'Facilities', categories: ['Furniture', 'Infrastructure'], subcategories: ['Chair', 'Library shelf', 'Accessibility'], password: 'staff12345' },
   { email: 'nikhil.security@campus.local', name: 'Nikhil Pawar', role: 'maintenance', department: 'Security', categories: ['Security'], subcategories: ['Access control', 'Theft', 'Emergency exit'], password: 'staff12345' },
   { email: 'kavya.security@campus.local', name: 'Kavya Chavan', role: 'maintenance', department: 'Security', categories: ['Security'], subcategories: ['Fire safety', 'Unsafe area', 'Unauthorized access'], password: 'staff12345' },
-  { email: 'rahul.civil@campus.local', name: 'Rahul Gaikwad', role: 'maintenance', department: 'Maintenance', categories: ['Infrastructure'], subcategories: ['Building damage', 'Ceiling damage', 'Roof or wall'], password: 'staff12345' },
-  { email: 'isha.civil@campus.local', name: 'Isha Deshmukh', role: 'maintenance', department: 'Maintenance', categories: ['Infrastructure'], subcategories: ['Road or pathway', 'Stairs or lift', 'Parking area'], password: 'staff12345' }
+  { email: 'rahul.civil@campus.local', name: 'Rahul Gaikwad', role: 'maintenance', department: 'Civil Maintenance', categories: ['Infrastructure'], subcategories: ['Building damage', 'Ceiling damage', 'Roof or wall'], password: 'staff12345' },
+  { email: 'isha.civil@campus.local', name: 'Isha Deshmukh', role: 'maintenance', department: 'Civil Maintenance', categories: ['Infrastructure'], subcategories: ['Road or pathway', 'Stairs or lift', 'Parking area'], password: 'staff12345' }
 ];
 let demoChanged = false;
 for (const demo of demoUsers) {
@@ -76,12 +76,18 @@ const maintenanceSpecialities = {
 };
 let specialityChanged = false;
 for (const user of db.users) {
+  if (['Rahul Gaikwad', 'Isha Deshmukh'].includes(user.name) && user.department !== 'Civil Maintenance') { user.department = 'Civil Maintenance'; specialityChanged = true; }
   if (maintenanceSpecialities[user.name] && user.speciality !== maintenanceSpecialities[user.name]) {
     user.speciality = maintenanceSpecialities[user.name];
     specialityChanged = true;
   }
 }
 if (specialityChanged) fs.writeFileSync('data.json', JSON.stringify(db));
+let infrastructureChanged = false;
+for (const complaint of db.list) {
+  if (complaint.category === 'Infrastructure' && complaint.department !== 'Civil Maintenance') { complaint.department = 'Civil Maintenance'; infrastructureChanged = true; }
+}
+if (infrastructureChanged) fs.writeFileSync('data.json', JSON.stringify(db));
 
 const sessions = new Map();
 const app = express();
@@ -103,13 +109,16 @@ async function initializePostgres() {
   } else {
     await pool.query('INSERT INTO campulse_state (id, state) VALUES (1, $1)', [db]);
   }
+  db.users.filter(user => ['Rahul Gaikwad', 'Isha Deshmukh'].includes(user.name)).forEach(user => { user.department = 'Civil Maintenance'; });
+  db.list.filter(item => item.category === 'Infrastructure').forEach(item => { item.department = 'Civil Maintenance'; });
+  await pool.query('UPDATE campulse_state SET state = $1, updated_at = NOW() WHERE id = 1', [db]);
   fs.writeFileSync('data.json', JSON.stringify(db));
   console.log('PostgreSQL persistence enabled');
 }
 
 async function classify(text = '', photo = '') {
   const result = await analyzeComplaint({ text, photo });
-  const department = result.category === 'Electrical' ? 'Electrical' : result.category === 'IT equipment' ? 'IT' : result.category === 'Plumbing' ? 'Plumbing' : result.category === 'Sanitation' ? 'Housekeeping' : result.category === 'Security' ? 'Security' : 'Maintenance';
+  const department = result.category === 'Electrical' ? 'Electrical' : result.category === 'IT equipment' ? 'IT' : result.category === 'Plumbing' ? 'Plumbing' : result.category === 'Sanitation' ? 'Housekeeping' : result.category === 'Security' ? 'Security' : result.category === 'Infrastructure' ? 'Civil Maintenance' : 'Facilities';
   return { category: result.category, subcategory: result.subcategory, department, sev: LEVEL.indexOf(result.severity), priority: result.priority, by: result.provider };
 }
 const words = text => new Set(text.toLowerCase().match(/[a-z]{3,}/g) || []);
@@ -117,7 +126,7 @@ const similar = (a, b) => { const x = words(a), y = words(b), n = [...x].filter(
 const same = (a, b) => a.category === b.category && a.subcategory === b.subcategory && a.building === b.building && String(a.floor || '') === String(b.floor || '') && a.room.toLowerCase() === b.room.toLowerCase();
 function shaped(complaint, user) { const impact = buildImpactChain(complaint); const { supporters, owner, ...rest } = complaint; const score = Math.min(3, complaint.sev + (supporters.length >= 3 ? 1 : 0) + (impact.people >= 50 && complaint.sev >= 2 ? 1 : 0)); return { ...rest, ...impact, reporter: complaint.anonymous && user.id !== owner ? 'Anonymous' : complaint.reporter, count: supporters.length, mine: supporters.includes(user.id), priority: complaint.priorityOverride || LEVEL[score] }; }
 const log = (complaint, user, text) => complaint.history.push({ at: Date.now(), by: user.role, text });
-const loginSession = user => { const token = crypto.randomUUID(); sessions.set(token, user.id); return { token, user: { name: user.name, role: user.role } }; };
+const loginSession = user => { const token = crypto.randomUUID(); sessions.set(token, user.id); return { token, user: { id: user.id, name: user.name, email: user.email, role: user.role, department: user.department || '' } }; };
 
 app.post('/api/login', (req, res) => { const { email, password, role } = req.body; const user = db.users.find(item => item.email === email); if (!user || user.role !== role || hash(String(password), user.pass.split(':')[0]) !== user.pass) return fail(res, 'Wrong email or password', 401); res.json(loginSession(user)); });
 app.post('/api/maintenance/department-login', (req, res) => { const { email, password, department } = req.body; const user = db.users.find(item => item.email === email && item.role === 'maintenance' && item.department === department); const key = `DEPARTMENT_PASSWORD_${String(department || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_')}`; if (!user || !process.env[key] || String(password) !== process.env[key]) return fail(res, 'Invalid department password', 401); res.json(loginSession(user)); });
