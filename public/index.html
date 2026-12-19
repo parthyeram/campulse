@@ -8,7 +8,7 @@
   <script src="/workflow-ui.js" defer></script>
   <script src="/timeline-placement.js" defer></script>
   <script src="/admin-controller.js" defer></script>
-  <script src="/admin-command-metrics.js" defer></script>
+  <script src="/ai-matching.js" defer></script>
   <script>try{if(sessionStorage.token)document.documentElement.style.visibility='hidden'}catch(e){}</script>
   <script src="/admin-location-fix.js" defer></script>
   <script src="/admin-complaints-layout.js" defer></script>
@@ -160,6 +160,10 @@ document.addEventListener('click',()=>setTimeout(async()=>{
     else html += '<button onclick="renderStudentDashboard()">Overview</button><button onclick="showReportInsideApp()">Report</button><button onclick="renderCommunity()">Community problems</button><button onclick="renderStudentTracking()">My complaints</button>';
     html += '<button onclick="sessionStorage.clear();location.href=\'/\'">Sign out</button>';
     if (nav.dataset.stableHeader !== html) { nav.innerHTML = html; nav.dataset.stableHeader = html; }
+    if (user.role === 'student') {
+      const mine = [...nav.querySelectorAll('button')].find(button => button.textContent.trim() === 'My complaints');
+      if (mine) mine.onclick = () => window.renderStudentTracking();
+    }
   };
   window.addEventListener('load', stableHeader);
   setInterval(stableHeader, 250);
