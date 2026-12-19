@@ -56,3 +56,4 @@ window.showMatching = async function(){
   document.querySelectorAll('[data-find]').forEach(b=>b.onclick=()=>document.querySelector('#matches-'+b.dataset.find).hidden=false);
   document.querySelectorAll('[data-assign]').forEach(b=>b.onclick=async()=>{const officer=document.querySelector('#match-'+b.dataset.assign).value;if(!officer)return alert('Select an officer');const r=await fetch('/api/complaints/'+b.dataset.assign+'/assign',{method:'POST',headers:{'Content-Type':'application/json',Authorization:sessionStorage.token||''},body:JSON.stringify({officerId:officer})}).then(x=>x.json());if(r.error)return alert(r.error);window.showMatching()});
 };
+window.renderAiMatching = window.showMatching;

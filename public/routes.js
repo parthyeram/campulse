@@ -36,7 +36,7 @@
         const action = label === 'report' ? window.showReportInsideApp || window.showReport :
           label === 'community problems' ? (window.renderCommunity || window.showCommunity) : label === 'my complaints' ? (window.renderStudentTracking || window.showMine) :
           label === 'track complaint' ? (JSON.parse(sessionStorage.user || '{}').role === 'admin' ? window.showAdminTrack : (window.renderStudentTracking || window.showMine)) : label === 'recurring issues' ? () => window.showRecurringIssues('all') :
-          label === 'trustfix' ? () => window.adminFeatureScreen?.('trust') : label === 'ai matching' ? window.showMatching :
+          label === 'trustfix' ? () => window.adminFeatureScreen?.('trust') : label === 'ai matching' ? (window.renderAiMatching || window.showMatching) :
           label === 'complaints' ? (window.complaints || window.showCommunity) : label === 'command centre' ? (window.renderAdminDashboard || window.showDashboard) : label === 'overview' ? (window.renderStudentDashboard || window.showDashboard) : label === 'dashboard' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard || window.showDashboard) : label === 'department' ? window.renderMaintenanceDepartment : null;
         go(path, action);
       }, true);
@@ -48,7 +48,7 @@
     const action = path === '/report' ? (window.showReportInsideApp || window.showReport) : path === '/community' ? (window.renderCommunity || window.showCommunity) :
       path === '/my-complaints' || path === '/track-complaint' ? (window.renderStudentTracking || window.showMine) : path === '/admin/complaints' ? (window.complaints || window.showCommunity) : path === '/admin/track' ? window.showAdminTrack :
       path === '/admin/recurring-issues' ? () => window.showRecurringIssues?.('all') : path === '/admin/trustfix' ? () => window.adminFeatureScreen?.('trust') :
-      path === '/admin/ai-matching' ? window.showMatching : path === '/maintenance/department' ? window.renderMaintenanceDepartment : path === '/maintenance' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard) : path === '/admin/command-centre' ? (window.renderAdminDashboard || window.showDashboard) : (window.renderStudentDashboard || window.showDashboard);
+      path === '/admin/ai-matching' ? (window.renderAiMatching || window.showMatching) : path === '/maintenance/department' ? window.renderMaintenanceDepartment : path === '/maintenance' ? (window.renderMaintenanceStaffDashboard || window.showMaintenanceDashboard) : path === '/admin/command-centre' ? (window.renderAdminDashboard || window.showDashboard) : (window.renderStudentDashboard || window.showDashboard);
     if (action) action();
   }
   window.addEventListener('load', () => { ensureStudentNav(); wire(); restore(); });
