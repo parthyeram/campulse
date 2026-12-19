@@ -8,6 +8,7 @@ import { isImage, fail } from './utils/validation.js';
 import { buildImpactChain } from './services/impact.js';
 import { findGhostClusters } from './services/ghosts.js';
 import { analyzeComplaint, analyzeWithProvider, simulateDelay } from './services/ai.js';
+import pg from 'pg';
 
 const LEVEL = ['Low', 'Medium', 'High', 'Critical'];
 const RULES = [
@@ -23,6 +24,8 @@ const RULES = [
 const hash = (value, salt = crypto.randomBytes(8).toString('hex')) => `${salt}:${crypto.scryptSync(value, salt, 32).toString('hex')}`;
 const db = fs.existsSync('data.json') ? JSON.parse(fs.readFileSync('data.json')) : { n: 0, list: [], users: [] };
 try { process.loadEnvFile(); } catch {}
+const { Pool } = pg;
+let pool;
 if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD && !db.users.some(user => user.role === 'admin')) {
   db.users.push({ id: process.env.ADMIN_EMAIL, name: 'Campus Admin', email: process.env.ADMIN_EMAIL, role: 'admin', pass: hash(process.env.ADMIN_PASSWORD) });
   fs.writeFileSync('data.json', JSON.stringify(db));
@@ -86,7 +89,23 @@ const server = http.createServer(app);
 const io = new Server(server);
 app.use(express.json({ limit: '6mb' }));
 app.use(express.static('public'));
-const save = () => { fs.writeFileSync('data.json', JSON.stringify(db)); io.emit('changed'); };
+const save = () => { fs.writeFileSync('data.json', JSON.stringify(db)); if (pool) pool.query('UPDATE campulse_state SET state = $1, updated_at = NOW() WHERE id = 1', [db]).catch(error => console.error('PostgreSQL save failed:', error.message)); io.emit('changed'); };
+async function initializePostgres() {
+  if (!process.env.DATABASE_URL) return;
+  pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 5 });
+  await pool.query('CREATE TABLE IF NOT EXISTS campulse_state (id INTEGER PRIMARY KEY, state JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
+  const result = await pool.query('SELECT state FROM campulse_state WHERE id = 1');
+  if (result.rows[0]?.state) {
+    const saved = result.rows[0].state;
+    db.n = saved.n || 0;
+    db.list = Array.isArray(saved.list) ? saved.list : [];
+    db.users = Array.isArray(saved.users) ? saved.users : [];
+  } else {
+    await pool.query('INSERT INTO campulse_state (id, state) VALUES (1, $1)', [db]);
+  }
+  fs.writeFileSync('data.json', JSON.stringify(db));
+  console.log('PostgreSQL persistence enabled');
+}
 
 async function classify(text = '', photo = '') {
   const result = await analyzeComplaint({ text, photo });
@@ -127,6 +146,6 @@ app.post('/api/complaints/:id/:action', async (req, res) => { const user = req.u
 
 app.get('*', (req, res, next) => req.path.startsWith('/api/') ? next() : res.sendFile('index.html', { root: 'public' }));
 
-server.listen(process.env.PORT || 3000, () => console.log(`CamPulse on http://localhost:${process.env.PORT || 3000}`));
+initializePostgres().then(() => server.listen(process.env.PORT || 3000, () => console.log(`CamPulse on http://localhost:${process.env.PORT || 3000}`))).catch(error => { console.error('PostgreSQL initialization failed:', error.message); process.exit(1); });
 
 
